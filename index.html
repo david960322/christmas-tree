@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Merry Christmas - 3D 極光粒子聖誕樹</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: 優雅手寫體 + 等寬程式碼字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=JetBrains+Mono:wght@300;400&family=Noto+Sans+TC:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #030712;
+      font-family: 'Noto Sans TC', sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .glass-panel {
+      background: rgba(10, 18, 36, 0.58);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
+    .font-cursive {
+      font-family: 'Great Vibes', cursive, 'Noto Sans TC', sans-serif;
+    }
+    /* 自訂捲軸與輸入框微調 */
+    input:focus {
+      outline: none;
+      border-color: rgba(125, 211, 252, 0.6);
+      box-shadow: 0 0 0 2px rgba(125, 211, 252, 0.2);
+    }
+  </style>
+</head>
+<body class="relative text-slate-100">
+
+  <!-- 主畫布 -->
+  <canvas id="sceneCanvas"></canvas>
+
+  <!-- 右上角顯示 UI 按鈕 (當控制列隱藏時顯示) -->
+  <button id="showUiBtn"
+    class="hidden fixed top-4 right-4 z-30 glass-panel px-3.5 py-2 rounded-full text-xs text-slate-200 hover:text-white hover:bg-white/15 transition-all duration-300 flex items-center gap-1.5 shadow-lg">
+    <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+      <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+    </svg>
+    <span>顯示控制列</span>
+  </button>
+
+  <!-- 懸浮極簡控制面板 -->
+  <div id="controlPanel"
+    class="fixed top-4 right-4 z-20 w-[calc(100vw-2rem)] max-w-xs glass-panel rounded-2xl p-4 transition-all duration-300">
+    <!-- 標題與收合/隱藏按鈕 -->
+    <div class="flex items-center justify-between mb-3">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <h1 class="text-sm font-medium tracking-wide text-slate-100">極光聖誕樹控制台</h1>
+      </div>
+      <div class="flex items-center gap-1">
+        <button id="toggleCollapseBtn" title="收合/展開"
+          class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition">
+          <svg id="collapseIcon" class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+          </svg>
+        </button>
+        <button id="hideUiBtn" title="隱藏介面（方便錄影截圖）"
+          class="px-2 py-1 rounded-lg text-[11px] text-slate-300 hover:text-white hover:bg-white/10 transition">
+          隱藏控制列
+        </button>
+      </div>
+    </div>
+
+    <!-- 可收合內容區 -->
+    <div id="panelBody" class="space-y-3.5 text-xs">
+      <!-- 重播動畫按鈕 -->
+      <button id="replayBtn"
+        class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-sky-500/80 via-cyan-500/80 to-emerald-500/80 hover:from-sky-400 hover:to-emerald-400 text-white font-medium shadow-md shadow-cyan-950/50 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span>重播螺旋生成動畫</span>
+      </button>
+
+      <!-- 主題切換 -->
+      <div>
+        <label class="block text-slate-300 mb-1.5 font-normal">聖誕光影主題</label>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-theme="aurora"
+            class="theme-btn active py-1.5 px-2 rounded-lg border border-sky-400/70 bg-sky-400/20 text-sky-200 font-medium transition text-center">
+            極光冰銀
+          </button>
+          <button data-theme="gold"
+            class="theme-btn py-1.5 px-2 rounded-lg border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 transition text-center">
+            暖金聖誕
+          </button>
+          <button data-theme="violet"
+            class="theme-btn py-1.5 px-2 rounded-lg border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 transition text-center">
+            夢幻粉紫
+          </button>
+        </div>
+      </div>
+
+      <!-- 自訂祝福文字 -->
+      <div>
+        <label for="greetingInput" class="block text-slate-300 mb-1.5 font-normal">冰面祝福文字（可輸入朋友名字）</label>
+        <input id="greetingInput" type="text" maxlength="32" value="Merry Christmas"
+          placeholder="輸入祝福語..."
+          class="w-full px-3 py-2 rounded-xl bg-slate-950/60 border border-white/15 text-slate-100 placeholder-slate-500 text-xs transition" />
+      </div>
+
+      <!-- 互動提示 -->
+      <div class="pt-1 border-t border-white/10 text-[11px] text-slate-400 leading-relaxed flex items-start gap-1.5">
+        <span class="text-sky-300">✦</span>
+        <span>滑鼠/手指拖曳可 360° 旋轉視角，滾輪可縮放，點擊畫面任意處可施放星塵火花。</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 3D 極光粒子聖誕樹 (Aurora Particle Christmas Tree)
+     * 完整重現：極光夜空、遠景雪山、背景程式碼流動、三階段螺旋生成動畫、
+     * 3D 層次聖誕樹粒子、發光彩球、頂端十字星芒、冰面漣漪與鏡像倒影。
+     */
+    (function () {
+      const canvas = document.getElementById('sceneCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // 離屏畫布：用於優化極光與光暈渲染效能
+      const auroraCanvas = document.createElement('canvas');
+      const auroraCtx = auroraCanvas.getContext('2d');
+
+      let width = 0;
+      let height = 0;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      // 主題配色設定
+      const THEMES = {
+        aurora: {
+          name: '極光冰銀',
+          treePrimary: [220, 242, 255],
+          treeSecondary: [145, 205, 255],
+          treeCore: [90, 150, 220],
+          ribbonColor: [240, 250, 255],
+          ribbonGlow: 'rgba(165, 225, 255, 0.9)',
+          starColor: '#ffffff',
+          starGlow: 'rgba(180, 230, 255, 0.95)',
+          ornaments: [
+            [255, 200, 95],   // 暖金
+            [255, 110, 110],  // 聖誕紅
+            [110, 235, 255],  // 冰藍
+            [255, 245, 210]   // 珍珠白
+          ],
+          auroraColors: [
+            ['rgba(16, 185, 129, 0.0)', 'rgba(16, 185, 129, 0.34)', 'rgba(6, 182, 212, 0.16)', 'rgba(16, 185, 129, 0.0)'],
+            ['rgba(168, 85, 247, 0.0)', 'rgba(168, 85, 247, 0.28)', 'rgba(236, 72, 153, 0.12)', 'rgba(168, 85, 247, 0.0)'],
+            ['rgba(6, 182, 212, 0.0)', 'rgba(52, 211, 153, 0.24)', 'rgba(139, 92, 246, 0.14)', 'rgba(6, 182, 212, 0.0)']
+          ],
+          textGlow: 'rgba(195, 235, 255, 0.75)'
+        },
+        gold: {
+          name: '暖金聖誕',
+          treePrimary: [255, 242, 205],
+          treeSecondary: [255, 200, 110],
+          treeCore: [215, 140, 55],
+          ribbonColor: [255, 248, 220],
+          ribbonGlow: 'rgba(255, 210, 115, 0.92)',
+          starColor: '#fffbeb',
+          starGlow: 'rgba(253, 224, 71, 0.95)',
+          ornaments: [
+            [244, 63, 94],    // 寶石紅
+            [52, 211, 153],   // 祖母綠
+            [255, 255, 255],  // 純白
+            [251, 146, 60]    // 琥珀橘
+          ],
+          auroraColors: [
+            ['rgba(16, 185, 129, 0.0)', 'rgba(16, 185, 129, 0.26)', 'rgba(245, 158, 11, 0.15)', 'rgba(16, 185, 129, 0.0)'],
+            ['rgba(217, 119, 6, 0.0)', 'rgba(251, 191, 36, 0.22)', 'rgba(168, 85, 247, 0.12)', 'rgba(217, 119, 6, 0.0)'],
+            ['rgba(6, 182, 212, 0.0)', 'rgba(16, 185, 129, 0.20)', 'rgba(251, 191, 36, 0.12)', 'rgba(6, 182, 212, 0.0)']
+          ],
+          textGlow: 'rgba(253, 224, 130, 0.8)'
+        },
+        violet: {
+          name: '夢幻粉紫',
+          treePrimary: [250, 232, 255],
+          treeSecondary: [232, 165, 255],
+          treeCore: [165, 95, 225],
+          ribbonColor: [255, 240, 255],
+          ribbonGlow: 'rgba(240, 171, 252, 0.92)',
+          starColor: '#fdf4ff',
+          starGlow: 'rgba(232, 121, 249, 0.95)',
+          ornaments: [
+            [103, 232, 249],  // 天空青
+            [253, 224, 71],   // 星光黃
+            [244, 114, 182],  // 櫻花粉
+            [255, 255, 255]   // 銀白
+          ],
+          auroraColors: [
+            ['rgba(192, 38, 211, 0.0)', 'rgba(192, 38, 211, 0.30)', 'rgba(236, 72, 153, 0.18)', 'rgba(192, 38, 211, 0.0)'],
+            ['rgba(56, 189, 248, 0.0)', 'rgba(129, 140, 248, 0.28)', 'rgba(16, 185, 129, 0.14)', 'rgba(56, 189, 248, 0.0)'],
+            ['rgba(232, 121, 249, 0.0)', 'rgba(168, 85, 247, 0.24)', 'rgba(56, 189, 248, 0.14)', 'rgba(232, 121, 249, 0.0)']
+          ],
+          textGlow: 'rgba(240, 171, 252, 0.8)'
+        }
+      };
+
+      let currentThemeKey = 'aurora';
+      let currentTheme = THEMES[currentThemeKey];
+      let greetingText = 'Merry Christmas';
+
+      // 動畫時間與階段控制
+      let animStartTime = performance.now();
+      let lastFrameTime = animStartTime;
+
+      // 3D 相機與互動狀態
+      let cameraYaw = 0;
+      let autoRotateSpeed = 0.38;
+      let userZoom = 1.0;
+      let isDragging = false;
+      let lastPointerX = 0;
+      let dragVelocity = 0;
+
+      // 粒子與場景物件陣列
+      let treeParticles = [];
+      let ribbonTrailParticles = [];
+      let snowParticles = [];
+      let bgStars = [];
+      let floatingSparks = [];
+      let clickBursts = [];
+      let groundRipples = [];
+      let mountains = [];
+
+      // 背景極客程式碼片段（重現原影片左上角的隱藏程式碼美學）
+      const CODE_LINES = [
+        'def bloom(distance, radius):',
+        '    falloff = distance / radius',
+        '    return exp(-falloff ** 2)',
+        '',
+        'def starlight(angle, time):',
+        '    pulse = 0.85 + 0.15 * cos(time)',
+        '    rays = abs(cos(4 * angle))',
+        '    return pulse * rays ** 12',
+        '',
+        'def garland(height, time):',
+        '    turn = 14 * pi * height',
+        '    phase = turn - time * 0.8',
+        '    radius = 1.0 - height',
+        '    return radius * cos(phase), height',
+        '',
+        'def snowflake(x, time, weight):',
+        '    drift = sin(time * 0.6 + x)',
+        '    fall = (index - time * 0.05) % 1',
+        '    return drift, fall * 450',
+        '',
+        'def aurora_curtain(u, v, t):',
+        '    wave = sin(u * 3.2 + t * 0.4)',
+        '    return emerald * wave + violet'
+      ];
+
+      // 緩動函數
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+      }
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      // 初始化或重建場景尺寸
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // 離屏極光畫布使用較低解析度提升流暢度且自帶柔和模糊感
+        auroraCanvas.width = Math.max(320, Math.floor(width * 0.45));
+        auroraCanvas.height = Math.max(200, Math.floor(height * 0.45));
+
+        generateMountains();
+      }
+
+      // 生成遠景雪山輪廓
+      function generateMountains() {
+        mountains = [];
+        const horizonY = height * 0.72;
+        const segments = 24;
+        const step = width / segments;
+        for (let i = -1; i <= segments + 1; i++) {
+          const x = i * step;
+          // 兩側較高、中間湖泊區域較開闊
+          const distFromCenter = Math.abs((x - width * 0.5) / (width * 0.5));
+          const basePeak = (18 + Math.sin(i * 1.7) * 14 + Math.cos(i * 0.8) * 12) * (0.4 + distFromCenter * 0.95);
+          mountains.push({
+            x,
+            y: horizonY - Math.max(6, basePeak)
+          });
+        }
+      }
+
+      // 初始化背景星空與雪花
+      function initAtmosphere() {
+        bgStars = [];
+        for (let i = 0; i < 130; i++) {
+          bgStars.push({
+            x: Math.random(),
+            y: Math.random() * 0.70,
+            size: Math.random() * 1.5 + 0.4,
+            phase: Math.random() * Math.PI * 2,
+            speed: 1.2 + Math.random() * 2.5
+          });
+        }
+
+        snowParticles = [];
+        for (let i = 0; i < 110; i++) {
+          snowParticles.push({
+            x: Math.random() * window.innerWidth,
+            y: Math.random() * window.innerHeight * 0.78,
+            r: Math.random() * 1.8 + 0.6,
+            vy: 14 + Math.random() * 24,
+            vx: (Math.random() - 0.5) * 12,
+            driftPhase: Math.random() * Math.PI * 2,
+            alpha: 0.25 + Math.random() * 0.55
+          });
+        }
+
+        floatingSparks = [];
+        for (let i = 0; i < 55; i++) {
+          floatingSparks.push(createFloatingSpark(true));
+        }
+      }
+
+      function createFloatingSpark(randomY = false) {
+        const hNorm = randomY ? Math.random() : Math.random() * 0.25;
+        const maxR = (1 - hNorm * 0.85) * 1.15;
+        const angle = Math.random() * Math.PI * 2;
+        const r = (0.3 + Math.random() * 0.9) * maxR;
+        return {
+          hNorm,
+          angle,
+          radius: r,
+          vy: 0.04 + Math.random() * 0.07,
+          size: 0.8 + Math.random() * 1.6,
+          phase: Math.random() * Math.PI * 2
+        };
+      }
+
+      // 初始化 3D 聖誕樹粒子（樹葉層次、內部星塵、發光裝飾球）
+      function initTreeData() {
+        treeParticles = [];
+        const totalParticles = 2600;
+        const tiers = 9; // 聖誕樹的松枝層次感
+
+        for (let i = 0; i < totalParticles; i++) {
+          // 讓底部粒子稍多，呈現穩重的圓錐比例
+          const u = Math.random();
+          const hNorm = 1 - Math.pow(1 - u, 0.82); // 0 = 樹底, 1 = 樹頂
+
+          // 松枝波浪層次：每層略微向外張開再收斂
+          const tierWave = Math.sin(hNorm * tiers * Math.PI);
+          const coneRadius = (1 - hNorm) * (1 + 0.13 * Math.max(0, tierWave));
+
+          // 徑向分佈：外層密集發亮，內層柔和填充
+          const radialShell = Math.pow(Math.random(), 0.42);
+          const r = coneRadius * radialShell;
+          const angle = Math.random() * Math.PI * 2;
+
+          // 決定粒子類型：普通針葉星塵 / 亮點閃星 / 彩色圓球裝飾
+          const randType = Math.random();
+          let type = 'foliage';
+          let ornamentIdx = 0;
+          let size = 0.8 + Math.random() * 1.5;
+
+          if (randType > 0.968 && hNorm > 0.05 && hNorm < 0.93 && radialShell > 0.72) {
+            type = 'ornament';
+            ornamentIdx = Math.floor(Math.random() * 4);
+            size = 2.6 + Math.random() * 1.8;
+          } else if (randType > 0.88) {
+            type = 'sparkle';
+            size = 1.3 + Math.random() * 1.6;
+          }
+
+          treeParticles.push({
+            hNorm,
+            r,
+            angle,
+            type,
+            ornamentIdx,
+            size,
+            twinklePhase: Math.random() * Math.PI * 2,
+            twinkleSpeed: 1.5 + Math.random() * 3.0,
+            // 粒子的生成閾值：配合螺旋光帶由下而上浮現
+            revealThreshold: hNorm * 0.92 + (Math.random() - 0.5) * 0.08
+          });
+        }
+
+        // 重置螺旋拖尾與地面漣漪
+        ribbonTrailParticles = [];
+        groundRipples = [
+          { r: 0.1, alpha: 0.9, speed: 0.55 },
+          { r: 0.45, alpha: 0.5, speed: 0.45 }
+        ];
+      }
+
+      // 重播動畫入口
+      function replayAnimation() {
+        animStartTime = performance.now();
+        ribbonTrailParticles = [];
+        groundRipples = [
+          { r: 0.05, alpha: 0.95, speed: 0.58 }
+        ];
+      }
+
+      // 3D 座標投影至 2D 螢幕空間
+      function project3D(x, y, z, treeScale, treeBaseY) {
+        // 繞 Y 軸旋轉
+        const cosA = Math.cos(cameraYaw);
+        const sinA = Math.sin(cameraYaw);
+        const rx = x * cosA - z * sinA;
+        const rz = x * sinA + z * cosA;
+
+        // 透視投影參數
+        const fov = 3.2;
+        const depth = fov + rz;
+        const perspective = fov / Math.max(0.6, depth);
+
+        const screenX = width * 0.5 + rx * treeScale * perspective;
+        const screenY = treeBaseY - y * treeScale * 1.72 * perspective;
+
+        return {
+          x: screenX,
+          y: screenY,
+          z: rz,
+          scale: perspective
+        };
+      }
+
+      // 繪製深邃夜空與極光（使用離屏畫布平滑渲染）
+      function renderSkyAndAurora(timeSec) {
+        // 1. 深邃極夜背景漸層
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, height * 0.74);
+        skyGrad.addColorStop(0, '#02050e');
+        skyGrad.addColorStop(0.45, '#061024');
+        skyGrad.addColorStop(0.85, '#0b1936');
+        skyGrad.addColorStop(1, '#102242');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, width, height * 0.74);
+
+        // 2. 離屏繪製極光光幕
+        const aw = auroraCanvas.width;
+        const ah = auroraCanvas.height;
+        auroraCtx.clearRect(0, 0, aw, ah);
+        auroraCtx.globalCompositeOperation = 'lighter';
+
+        const bands = currentTheme.auroraColors;
+        for (let b = 0; b < bands.length; b++) {
+          const colors = bands[b];
+          const baseY = ah * (0.28 + b * 0.13);
+          const waveFreq = 2.2 + b * 0.7;
+          const speed = 0.35 + b * 0.12;
+
+          auroraCtx.beginPath();
+          auroraCtx.moveTo(0, 0);
+
+          const steps = 40;
+          for (let i = 0; i <= steps; i++) {
+            const u = i / steps;
+            const x = u * aw;
+            const wave1 = Math.sin(u * Math.PI * waveFreq + timeSec * speed + b * 2.1);
+            const wave2 = Math.cos(u * Math.PI * (waveFreq * 1.6) - timeSec * (speed * 0.7));
+            const y = baseY + (wave1 * 0.65 + wave2 * 0.35) * (ah * 0.16);
+            auroraCtx.lineTo(x, y);
+          }
+
+          auroraCtx.lineTo(aw, 0);
+          auroraCtx.closePath();
+
+          const grad = auroraCtx.createLinearGradient(0, ah * 0.04, 0, ah * 0.78);
+          grad.addColorStop(0, colors[0]);
+          grad.addColorStop(0.45, colors[1]);
+          grad.addColorStop(0.75, colors[2]);
+          grad.addColorStop(1, colors[3]);
+
+          auroraCtx.fillStyle = grad;
+          auroraCtx.fill();
+
+          // 極光垂直光柱紋理（Curtain rays）
+          const rayCount = 26;
+          for (let r = 0; r < rayCount; r++) {
+            const ru = (r + 0.5) / rayCount;
+            const rx = ru * aw + Math.sin(timeSec * 0.5 + r) * 8;
+            const waveY = baseY + Math.sin(ru * Math.PI * waveFreq + timeSec * speed + b * 2.1) * (ah * 0.15);
+            const rayH = ah * (0.25 + 0.12 * Math.sin(r * 1.9 + timeSec * 1.4));
+            const rayAlpha = 0.06 + 0.05 * Math.sin(r * 2.3 + timeSec * 1.8 + b);
+
+            if (rayAlpha > 0.02) {
+              const rGrad = auroraCtx.createLinearGradient(rx, waveY - rayH, rx, waveY + 12);
+              rGrad.addColorStop(0, 'rgba(255,255,255,0)');
+              rGrad.addColorStop(0.6, colors[1].replace(/[\d.]+\)$/, `${rayAlpha})`));
+              rGrad.addColorStop(1, 'rgba(255,255,255,0)');
+              auroraCtx.fillStyle = rGrad;
+              auroraCtx.fillRect(rx - 3, waveY - rayH, 6, rayH + 12);
+            }
+          }
+        }
+
+        // 將模糊的極光畫布疊加到主畫布
+        ctx.save();
+        ctx.filter = 'blur(14px)';
+        ctx.globalAlpha = 0.92;
+        ctx.drawImage(auroraCanvas, 0, 0, width, height * 0.68);
+        ctx.restore();
+
+        // 3. 閃爍星辰
+        for (let i = 0; i < bgStars.length; i++) {
+          const s = bgStars[i];
+          const alpha = 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(timeSec * s.speed + s.phase));
+          ctx.fillStyle = `rgba(235, 245, 255, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(s.x * width, s.y * height, s.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 繪製左上角微妙的動態程式碼裝飾
+      function renderAmbientCode(timeSec) {
+        if (width < 420) return; // 手機直立螢幕太窄時自動淡化避免雜亂
+        ctx.save();
+        const fontSize = Math.max(9, Math.min(11, width * 0.0085));
+        ctx.font = `300 ${fontSize}px "JetBrains Mono", monospace`;
+        ctx.textBaseline = 'top';
+
+        const startX = Math.max(18, width * 0.03);
+        const startY = Math.max(24, height * 0.16);
+        const lineHeight = fontSize * 1.48;
+        const totalCharsVisible = Math.floor((timeSec * 38) % 900) + 180;
+
+        let charCounter = 0;
+        for (let i = 0; i < CODE_LINES.length; i++) {
+          const line = CODE_LINES[i];
+          if (charCounter >= totalCharsVisible) break;
+          const sliceLen = Math.min(line.length, totalCharsVisible - charCounter);
+          const visibleStr = line.slice(0, sliceLen);
+          charCounter += line.length + 1;
+
+          // 越往下越淡出
+          const fadeY = 1 - (i / CODE_LINES.length) * 0.65;
+          ctx.fillStyle = `rgba(148, 195, 235, ${(0.17 * fadeY).toFixed(3)})`;
+          ctx.fillText(visibleStr, startX, startY + i * lineHeight);
+        }
+        ctx.restore();
+      }
+
+      // 繪製遠景雪山
+      function renderMountains() {
+        const horizonY = height * 0.72;
+        if (mountains.length === 0) return;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(0, horizonY);
+        for (let i = 0; i < mountains.length; i++) {
+          ctx.lineTo(mountains[i].x, mountains[i].y);
+        }
+        ctx.lineTo(width, horizonY);
+        ctx.closePath();
+
+        const mGrad = ctx.createLinearGradient(0, horizonY - 45, 0, horizonY);
+        mGrad.addColorStop(0, 'rgba(35, 55, 88, 0.78)');
+        mGrad.addColorStop(1, 'rgba(11, 20, 38, 0.95)');
+        ctx.fillStyle = mGrad;
+        ctx.fill();
+
+        // 山脊微弱月光/極光輪廓線
+        ctx.strokeStyle = 'rgba(140, 195, 240, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 繪製冰湖地面、光波漣漪與極光倒影
+      function renderFrozenLake(timeSec, dt, treeBaseY, treeScale) {
+        const horizonY = height * 0.72;
+
+        // 1. 冰面底色漸層
+        const lakeGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+        lakeGrad.addColorStop(0, '#071124');
+        lakeGrad.addColorStop(0.35, '#091730');
+        lakeGrad.addColorStop(1, '#040916');
+        ctx.fillStyle = lakeGrad;
+        ctx.fillRect(0, horizonY, width, height - horizonY);
+
+        // 2. 冰面上的極光微弱反射光暈
+        const refGrad = ctx.createRadialGradient(
+          width * 0.5, treeBaseY + 25, 10,
+          width * 0.5, treeBaseY + 35, width * 0.55
+        );
+        refGrad.addColorStop(0, 'rgba(120, 200, 255, 0.14)');
+        refGrad.addColorStop(0.5, 'rgba(16, 185, 129, 0.06)');
+        refGrad.addColorStop(1, 'rgba(5, 10, 24, 0)');
+        ctx.fillStyle = refGrad;
+        ctx.fillRect(0, horizonY, width, height - horizonY);
+
+        // 3. 地平線微光帶
+        const hLineGrad = ctx.createLinearGradient(0, horizonY - 2, 0, horizonY + 4);
+        hLineGrad.addColorStop(0, 'rgba(140, 205, 255, 0)');
+        hLineGrad.addColorStop(0.5, 'rgba(140, 205, 255, 0.22)');
+        hLineGrad.addColorStop(1, 'rgba(140, 205, 255, 0)');
+        ctx.fillStyle = hLineGrad;
+        ctx.fillRect(0, horizonY - 2, width, 6);
+
+        // 4. 樹底同心圓光波漣漪
+        if (Math.random() < dt * 1.4 && groundRipples.length < 6) {
+          groundRipples.push({ r: 0.06, alpha: 0.65, speed: 0.36 + Math.random() * 0.12 });
+        }
+
+        ctx.save();
+        for (let i = groundRipples.length - 1; i >= 0; i--) {
+          const rip = groundRipples[i];
+          rip.r += rip.speed * dt;
+          rip.alpha -= 0.22 * dt;
+
+          if (rip.alpha <= 0.01) {
+            groundRipples.splice(i, 1);
+            continue;
+          }
+
+          const rx = rip.r * treeScale * 1.85;
+          const ry = rx * 0.23; // 透視壓扁成橢圓
+          ctx.beginPath();
+          ctx.ellipse(width * 0.5, treeBaseY + 4, rx, ry, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(195, 235, 255, ${(rip.alpha * 0.45).toFixed(3)})`;
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+        }
+
+        // 靜態基礎光環（如影片底部銀色螺旋光圈）
+        for (let ring = 1; ring <= 3; ring++) {
+          const baseR = treeScale * (0.85 + ring * 0.36) + Math.sin(timeSec * 1.5 + ring) * 4;
+          ctx.beginPath();
+          ctx.ellipse(width * 0.5, treeBaseY + 5, baseR, baseR * 0.21, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(185, 225, 255, ${(0.22 / ring).toFixed(3)})`;
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 繪製閃耀的五角星與十字星芒
+      function renderStar(x, y, radius, alpha, pulseTime, isApex) {
+        if (alpha <= 0.01) return;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.globalCompositeOperation = 'lighter';
+
+        const pulse = isApex ? (0.88 + 0.16 * Math.sin(pulseTime * 3.8)) : 1.0;
+        const rOuter = radius * pulse;
+        const rInner = rOuter * 0.42;
+
+        // 1. 柔和外光暈
+        const glowRadius = rOuter * (isApex ? 4.8 : 3.2);
+        const radGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, glowRadius);
+        radGrad.addColorStop(0, `rgba(255, 255, 255, ${(alpha * 0.95).toFixed(3)})`);
+        radGrad.addColorStop(0.25, currentTheme.starGlow.replace(/[\d.]+\)$/, `${(alpha * 0.55).toFixed(3)})`));
+        radGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = radGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, glowRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 2. 銳利十字光芒（到達樹頂後特別明顯）
+        if (isApex) {
+          const rayLen = rOuter * (3.6 + 0.8 * Math.sin(pulseTime * 4.5));
+          const diagLen = rayLen * 0.48;
+
+          // 水平與垂直主光芒
+          ctx.fillStyle = `rgba(255, 255, 255, ${(alpha * 0.85).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.moveTo(-rayLen, 0);
+          ctx.quadraticCurveTo(0, -1.8, rayLen, 0);
+          ctx.quadraticCurveTo(0, 1.8, -rayLen, 0);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(0, -rayLen * 1.15);
+          ctx.quadraticCurveTo(1.8, 0, 0, rayLen * 1.15);
+          ctx.quadraticCurveTo(-1.8, 0, 0, -rayLen * 1.15);
+          ctx.fill();
+
+          // 45度斜向光芒
+          ctx.save();
+          ctx.rotate(Math.PI / 4);
+          ctx.fillStyle = `rgba(220, 242, 255, ${(alpha * 0.55).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.moveTo(-diagLen, 0);
+          ctx.quadraticCurveTo(0, -1.2, diagLen, 0);
+          ctx.quadraticCurveTo(0, 1.2, -diagLen, 0);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(0, -diagLen);
+          ctx.quadraticCurveTo(1.2, 0, 0, diagLen);
+          ctx.quadraticCurveTo(-1.2, 0, 0, -diagLen);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 3. 五角星本體
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? rOuter : rInner;
+          const a = (i * Math.PI) / 5 - Math.PI / 2;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = currentTheme.starColor;
+        ctx.shadowColor = currentTheme.starGlow;
+        ctx.shadowBlur = 16;
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // 繪製 3D 聖誕樹（含鏡像倒影、粒子、螺旋光帶與頂端星星）
+      function renderChristmasTree(elapsedSec, dt, treeBaseY, treeScale) {
+        // 動畫三階段時間軸：
+        // Phase 1: 0.0s - 1.1s 星星在底部中央亮起
+        // Phase 2: 1.1s - 6.2s 星星螺旋上升至樹頂，編織光帶與聖誕樹粒子逐步顯現
+        // Phase 3: 6.2s+       完全體旋轉與星芒閃耀
+        const phase1End = 1.1;
+        const phase2Duration = 5.1;
+        const buildProgress = elapsedSec <= phase1End
+          ? 0
+          : Math.min(1, (elapsedSec - phase1End) / phase2Duration);
+        const easedBuild = easeInOutCubic(buildProgress);
+
+        // 收集所有要繪製的 3D 點並依深度 Z 排序
+        const renderList = [];
+        const [pR, pG, pB] = currentTheme.treePrimary;
+        const [sR, sG, sB] = currentTheme.treeSecondary;
+        const [cR, cG, cB] = currentTheme.treeCore;
+
+        // 1. 處理樹體粒子
+        for (let i = 0; i < treeParticles.length; i++) {
+          const p = treeParticles[i];
+          if (easedBuild < p.revealThreshold) continue;
+
+          // 剛出現時的淡入與微幅彈出
+          const appearAge = Math.min(1, (easedBuild - p.revealThreshold) / 0.12);
+          const popScale = 0.4 + 0.6 * easeOutCubic(appearAge);
+
+          const x = Math.cos(p.angle) * p.r * popScale;
+          const z = Math.sin(p.angle) * p.r * popScale;
+          const y = p.hNorm;
+
+          const proj = project3D(x, y, z, treeScale, treeBaseY);
+          const twinkle = 0.55 + 0.45 * Math.sin(elapsedSec * p.twinkleSpeed + p.twinklePhase);
+
+          renderList.push({
+            kind: 'tree',
+            p,
+            proj,
+            alpha: appearAge * twinkle
+          });
+        }
+
+        // 2. 處理漂浮上升的星塵火花
+        for (let i = 0; i < floatingSparks.length; i++) {
+          const sp = floatingSparks[i];
+          sp.hNorm += sp.vy * dt;
+          sp.angle += 0.35 * dt;
+          if (sp.hNorm > 1.18) {
+            floatingSparks[i] = createFloatingSpark(false);
+            continue;
+          }
+          if (sp.hNorm > easedBuild * 1.05) continue;
+
+          const x = Math.cos(sp.angle) * sp.radius;
+          const z = Math.sin(sp.angle) * sp.radius;
+          const proj = project3D(x, sp.hNorm, z, treeScale, treeBaseY);
+          const alpha = Math.sin(Math.min(1, sp.hNorm) * Math.PI) * 0.75;
+
+          renderList.push({
+            kind: 'spark',
+            sp,
+            proj,
+            alpha
+          });
+        }
+
+        // 依深度由遠到近排序（Z 越大代表離相機越遠）
+        renderList.sort((a, b) => b.proj.z - a.proj.z);
+
+        // 先繪製冰面上的聖誕樹柔和鏡像倒影
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < renderList.length; i += 2) {
+          const item = renderList[i];
+          const { x, y, scale } = item.proj;
+          const dy = treeBaseY - y;
+          if (dy < 0) continue;
+
+          // 倒影垂直壓縮並向下延伸，加入水波微幅左右晃動
+          const waveOffset = Math.sin(dy * 0.08 + elapsedSec * 3.2) * 3.5;
+          const refY = treeBaseY + dy * 0.48 + 4;
+          if (refY > height) continue;
+
+          const refAlpha = item.alpha * 0.14 * Math.max(0, 1 - dy / (treeScale * 1.7));
+          if (refAlpha <= 0.005) continue;
+
+          ctx.fillStyle = `rgba(${sR}, ${sG}, ${sB}, ${refAlpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(x + waveOffset, refY, Math.max(0.8, 1.4 * scale), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 繪製聖誕樹本體粒子
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        for (let i = 0; i < renderList.length; i++) {
+          const item = renderList[i];
+          const { x, y, z, scale } = item.proj;
+
+          // 前景粒子較亮，背面粒子稍暗以增強 3D 立體感
+          const depthShade = z < 0 ? 1.0 : Math.max(0.32, 1 - z * 0.55);
+
+          if (item.kind === 'spark') {
+            const a = item.alpha * depthShade;
+            ctx.fillStyle = `rgba(${pR}, ${pG}, ${pB}, ${a.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(x, y, item.sp.size * scale, 0, Math.PI * 2);
+            ctx.fill();
+            continue;
+          }
+
+          const p = item.p;
+          const finalAlpha = Math.min(1, item.alpha * depthShade);
+
+          if (p.type === 'ornament') {
+            const [oR, oG, oB] = currentTheme.ornaments[p.ornamentIdx % currentTheme.ornaments.length];
+            const radius = p.size * scale;
+
+            // 裝飾球外光暈
+            const gGrad = ctx.createRadialGradient(x, y, 0, x, y, radius * 3.2);
+            gGrad.addColorStop(0, `rgba(${oR}, ${oG}, ${oB}, ${(finalAlpha * 0.95).toFixed(3)})`);
+            gGrad.addColorStop(0.4, `rgba(${oR}, ${oG}, ${oB}, ${(finalAlpha * 0.35).toFixed(3)})`);
+            gGrad.addColorStop(1, `rgba(${oR}, ${oG}, ${oB}, 0)`);
+            ctx.fillStyle = gGrad;
+            ctx.beginPath();
+            ctx.arc(x, y, radius * 3.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 裝飾球高亮核心
+            ctx.fillStyle = `rgba(255, 255, 255, ${(finalAlpha * 0.9).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(x, y, radius * 0.55, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (p.type === 'sparkle') {
+            const radius = p.size * scale;
+            ctx.fillStyle = `rgba(${pR}, ${pG}, ${pB}, ${finalAlpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 偶爾閃爍小十字星芒
+            if (finalAlpha > 0.78 && z < 0.1) {
+              ctx.strokeStyle = `rgba(255, 255, 255, ${(finalAlpha * 0.65).toFixed(3)})`;
+              ctx.lineWidth = 0.8;
+              const cross = radius * 2.6;
+              ctx.beginPath();
+              ctx.moveTo(x - cross, y);
+              ctx.lineTo(x + cross, y);
+              ctx.moveTo(x, y - cross);
+              ctx.lineTo(x, y + cross);
+              ctx.stroke();
+            }
+          } else {
+            // 普通樹葉粒子：外圍偏亮銀白，內部偏冷藍/深色調
+            const mix = Math.min(1, p.r / (1.05 - p.hNorm + 0.05));
+            const rCol = Math.round(cR + (sR - cR) * mix);
+            const gCol = Math.round(cG + (sG - cG) * mix);
+            const bCol = Math.round(cB + (sB - cB) * mix);
+
+            ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${(finalAlpha * 0.82).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(x, y, p.size * scale, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 3. 繪製環繞聖誕樹的發光螺旋光帶（Spiral Garland Ribbon）
+        const spiralTurns = 6.5;
+        const maxRibbonHeight = easedBuild;
+        const ribbonSegments = 360;
+
+        if (maxRibbonHeight > 0.005) {
+          const [rR, rG, rB] = currentTheme.ribbonColor;
+          // 光帶緩慢向上流動的相位
+          const flowOffset = elapsedSec * 1.35;
+
+          for (let s = 1; s <= ribbonSegments; s++) {
+            const t0 = ((s - 1) / ribbonSegments) * maxRibbonHeight;
+            const t1 = (s / ribbonSegments) * maxRibbonHeight;
+
+            const radius0 = (1 - t0) * 1.08 + 0.02;
+            const radius1 = (1 - t1) * 1.08 + 0.02;
+
+            const theta0 = t0 * Math.PI * 2 * spiralTurns - flowOffset;
+            const theta1 = t1 * Math.PI * 2 * spiralTurns - flowOffset;
+
+            const p0 = project3D(Math.cos(theta0) * radius0, t0, Math.sin(theta0) * radius0, treeScale, treeBaseY);
+            const p1 = project3D(Math.cos(theta1) * radius1, t1, Math.sin(theta1) * radius1, treeScale, treeBaseY);
+
+            const avgZ = (p0.z + p1.z) * 0.5;
+            const frontFactor = avgZ < 0 ? 1.0 : Math.max(0.22, 1 - avgZ * 0.62);
+            // 靠近光帶前端（領頭星星位置）特別明亮
+            const headBoost = t1 > maxRibbonHeight - 0.12 ? 1.35 : 1.0;
+            const lineAlpha = Math.min(1, 0.78 * frontFactor * headBoost * (0.35 + 0.65 * (t1 / maxRibbonHeight)));
+
+            ctx.strokeStyle = `rgba(${rR}, ${rG}, ${rB}, ${lineAlpha.toFixed(3)})`;
+            ctx.lineWidth = (avgZ < 0 ? 2.6 : 1.5) * p1.scale;
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        // 4. 計算並繪製領航五角星（從底部中心 -> 螺旋升起 -> 固定於樹頂閃耀）
+        let starWorldX = 0;
+        let starWorldY = 0.04;
+        let starWorldZ = 0;
+        let starAppearAlpha = 1;
+        let isAtApex = false;
+
+        if (elapsedSec < phase1End) {
+          // 階段一：在樹底中央由小變大閃現
+          const p1 = elapsedSec / phase1End;
+          starAppearAlpha = easeOutCubic(p1);
+          starWorldY = 0.05 + Math.sin(p1 * Math.PI) * 0.02;
+        } else if (buildProgress < 1) {
+          // 階段二：隨著螺旋軌跡盤旋上升至樹頂
+          const h = easedBuild;
+          const radius = (1 - h) * 1.08;
+          const theta = h * Math.PI * 2 * spiralTurns - elapsedSec * 1.35;
+          starWorldX = Math.cos(theta) * radius;
+          starWorldZ = Math.sin(theta) * radius;
+          starWorldY = h;
+
+          // 沿途噴灑星塵尾跡
+          if (Math.random() < 0.85) {
+            ribbonTrailParticles.push({
+              x: starWorldX + (Math.random() - 0.5) * 0.06,
+              y: starWorldY + (Math.random() - 0.5) * 0.04,
+              z: starWorldZ + (Math.random() - 0.5) * 0.06,
+              vy: -0.04 - Math.random() * 0.05,
+              life: 1.0,
+              size: 1.2 + Math.random() * 1.8
+            });
+          }
+        } else {
+          // 階段三：穩穩佇立於樹頂並散發光芒
+          starWorldX = 0;
+          starWorldY = 1.025;
+          starWorldZ = 0;
+          isAtApex = true;
+        }
+
+        // 更新與繪製螺旋領頭星塵尾跡
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = ribbonTrailParticles.length - 1; i >= 0; i--) {
+          const tp = ribbonTrailParticles[i];
+          tp.y += tp.vy * dt;
+          tp.life -= 1.35 * dt;
+          if (tp.life <= 0) {
+            ribbonTrailParticles.splice(i, 1);
+            continue;
+          }
+          const proj = project3D(tp.x, tp.y, tp.z, treeScale, treeBaseY);
+          ctx.fillStyle = `rgba(255, 255, 255, ${(tp.life * 0.85).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(proj.x, proj.y, tp.size * proj.scale * tp.life, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        const starProj = project3D(starWorldX, starWorldY, starWorldZ, treeScale, treeBaseY);
+        const starBaseSize = Math.max(11, treeScale * 0.088);
+        renderStar(starProj.x, starProj.y, starBaseSize * starProj.scale, starAppearAlpha, elapsedSec, isAtApex);
+      }
+
+      // 繪製地面優雅手寫祝福文字與冰面倒影
+      function renderGreetingText(elapsedSec, treeBaseY) {
+        if (!greetingText.trim()) return;
+
+        // 隨聖誕樹成形至一半後優雅淡入
+        const fadeStart = 3.2;
+        const fadeDuration = 2.0;
+        const alpha = Math.max(0, Math.min(1, (elapsedSec - fadeStart) / fadeDuration));
+        if (alpha <= 0.01) return;
+
+        const easedAlpha = easeOutCubic(alpha);
+        const textY = Math.min(height - 34, treeBaseY + Math.max(36, height * 0.075));
+        const fontSize = Math.max(28, Math.min(54, width * 0.055));
+
+        ctx.save();
+        ctx.font = `400 ${fontSize}px "Great Vibes", "Noto Sans TC", cursive`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // 1. 冰面鏡像倒影文字
+        ctx.save();
+        ctx.translate(width * 0.5, textY + fontSize * 0.72);
+        ctx.scale(1, -0.45);
+        ctx.fillStyle = `rgba(210, 235, 255, ${(easedAlpha * 0.22).toFixed(3)})`;
+        ctx.fillText(greetingText, 0, 0);
+        ctx.restore();
+
+        // 2. 主發光文字
+        ctx.shadowColor = currentTheme.textGlow;
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = `rgba(245, 250, 255, ${(easedAlpha * 0.92).toFixed(3)})`;
+        ctx.fillText(greetingText, width * 0.5, textY);
+
+        ctx.restore();
+      }
+
+      // 繪製飄落雪花與點擊爆發火花
+      function renderSnowAndBursts(dt) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        // 1. 飄雪
+        for (let i = 0; i < snowParticles.length; i++) {
+          const s = snowParticles[i];
+          s.driftPhase += dt * 1.4;
+          s.x += (s.vx + Math.sin(s.driftPhase) * 14) * dt;
+          s.y += s.vy * dt;
+
+          if (s.y > height * 0.78) {
+            s.y = -5;
+            s.x = Math.random() * width;
+          }
+          if (s.x < 0) s.x += width;
+          if (s.x > width) s.x -= width;
+
+          ctx.fillStyle = `rgba(235, 245, 255, ${s.alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 2. 點擊互動星塵煙火
+        for (let i = clickBursts.length - 1; i >= 0; i--) {
+          const b = clickBursts[i];
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          b.vy += 45 * dt; // 輕微重力
+          b.life -= 1.1 * dt;
+
+          if (b.life <= 0) {
+            clickBursts.splice(i, 1);
+            continue;
+          }
+
+          ctx.fillStyle = `rgba(${b.color[0]}, ${b.color[1]}, ${b.color[2]}, ${b.life.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.size * b.life, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      // 在指定螢幕座標產生點擊火花
+      function spawnSparkleBurst(x, y) {
+        const palette = [currentTheme.treePrimary, currentTheme.treeSecondary, ...currentTheme.ornaments];
+        for (let i = 0; i < 34; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 35 + Math.random() * 140;
+          const color = palette[Math.floor(Math.random() * palette.length)];
+          clickBursts.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 35,
+            size: 1.5 + Math.random() * 2.5,
+            life: 0.85 + Math.random() * 0.45,
+            color
+          });
+        }
+      }
+
+      // 主動畫迴圈
+      function animate(now) {
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+        const elapsedSec = (now - animStartTime) / 1000;
+
+        // 更新相機旋轉角度（自動旋轉 + 拖曳慣性）
+        if (!isDragging) {
+          cameraYaw += (autoRotateSpeed + dragVelocity) * dt;
+          dragVelocity *= Math.pow(0.06, dt);
+        }
+
+        // 計算聖誕樹在畫面中的比例與基準線
+        const treeBaseY = height * 0.775;
+        const baseDimension = Math.min(width * 0.42, height * 0.34);
+        const treeScale = baseDimension * userZoom;
+
+        // 清空並依序繪製各圖層
+        ctx.clearRect(0, 0, width, height);
+        renderSkyAndAurora(elapsedSec);
+        renderAmbientCode(elapsedSec);
+        renderMountains();
+        renderFrozenLake(elapsedSec, dt, treeBaseY, treeScale);
+        renderChristmasTree(elapsedSec, dt, treeBaseY, treeScale);
+        renderGreetingText(elapsedSec, treeBaseY);
+        renderSnowAndBursts(dt);
+
+        requestAnimationFrame(animate);
+      }
+
+      // ================= 互動與事件綁定 =================
+
+      // 視窗縮放
+      window.addEventListener('resize', resize);
+
+      // 滑鼠與觸控拖曳旋轉 & 點擊煙火
+      let pointerDownPos = { x: 0, y: 0 };
+      let pointerMoved = false;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        pointerMoved = false;
+        lastPointerX = e.clientX;
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+        dragVelocity = 0;
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - lastPointerX;
+        lastPointerX = e.clientX;
+
+        if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 5) {
+          pointerMoved = true;
+        }
+
+        const deltaYaw = dx * 0.0085;
+        cameraYaw += deltaYaw;
+        dragVelocity = deltaYaw * 18;
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (isDragging && !pointerMoved) {
+          spawnSparkleBurst(e.clientX, e.clientY);
+        }
+        isDragging = false;
+      });
+
+      // 滑鼠滾輪縮放聖誕樹
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        userZoom -= e.deltaY * 0.0008;
+        userZoom = Math.max(0.65, Math.min(1.55, userZoom));
+      }, { passive: false });
+
+      // 控制面板 UI 互動
+      const replayBtn = document.getElementById('replayBtn');
+      const greetingInput = document.getElementById('greetingInput');
+      const themeBtns = document.querySelectorAll('.theme-btn');
+      const controlPanel = document.getElementById('controlPanel');
+      const panelBody = document.getElementById('panelBody');
+      const toggleCollapseBtn = document.getElementById('toggleCollapseBtn');
+      const collapseIcon = document.getElementById('collapseIcon');
+      const hideUiBtn = document.getElementById('hideUiBtn');
+      const showUiBtn = document.getElementById('showUiBtn');
+
+      replayBtn.addEventListener('click', () => {
+        replayAnimation();
+      });
+
+      greetingInput.addEventListener('input', (e) => {
+        greetingText = e.target.value;
+      });
+
+      themeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-theme');
+          if (!THEMES[key]) return;
+          currentThemeKey = key;
+          currentTheme = THEMES[key];
+
+          // 更新按鈕選中樣式
+          themeBtns.forEach((b) => {
+            b.className = 'theme-btn py-1.5 px-2 rounded-lg border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 transition text-center';
+          });
+          btn.className = 'theme-btn active py-1.5 px-2 rounded-lg border border-sky-400/70 bg-sky-400/20 text-sky-200 font-medium transition text-center';
+        });
+      });
+
+      let isCollapsed = false;
+      toggleCollapseBtn.addEventListener('click', () => {
+        isCollapsed = !isCollapsed;
+        panelBody.classList.toggle('hidden', isCollapsed);
+        collapseIcon.style.transform = isCollapsed ? 'rotate(180deg)' : 'rotate(0deg)';
+      });
+
+      hideUiBtn.addEventListener('click', () => {
+        controlPanel.classList.add('hidden');
+        showUiBtn.classList.remove('hidden');
+      });
+
+      showUiBtn.addEventListener('click', () => {
+        showUiBtn.classList.add('hidden');
+        controlPanel.classList.remove('hidden');
+      });
+
+      // 啟動初始化
+      window.onload = function () {
+        resize();
+        initAtmosphere();
+        initTreeData();
+        animStartTime = performance.now();
+        lastFrameTime = animStartTime;
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
